@@ -58,53 +58,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"\nimport sys, json, os, re\ntry:\n    d = json.loads(os.environ.get('CLAUDE_TOOL_INPUT', '{}'))\n    prompt = d.get('prompt', '')\nexcept:\n    prompt = ''\npattern = r'(?i)\\b(aws|amazon web services|amazon|ec2|s3|rds|lambda|cloudfront|cloudwatch|route53|vpc|eks|ecs|fargate|dynamodb|sqs|sns|cognito|iam|alb|elb|nlb|aurora|elasticache|gcp|google cloud platform|bigquery|gke|cloud run|gcf|azure|terraform|kubernetes|k8s|cloudflare|lightsail|beanstalk|amplify)\\b'\nif re.search(pattern, prompt):\n    print('[インフラ最新情報確認ルール] AWSやGCP・Azure等のインフラキーワードが検出されました。必ず回答前に mcp-tools:web_fetch または context7 で公式ドキュメントの最新情報を取得してください。学習データのみによる回答は禁止です。回答には参照元URLを明示すること。')\n\""
+            "command": "python3 \"$HOME/.claude/hooks/infra_docs_reminder.py\""
           }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Read",
+        "matcher": "Read|Edit|Write|Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "path=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json,os; d=json.load(sys.stdin); print(os.path.expanduser(d.get('file_path','')))\" 2>/dev/null); pr=$(git rev-parse --show-toplevel 2>/dev/null || echo \"$PWD\"); case \"$path\" in \"$HOME/.claude\"*|\"$pr\"|\"$pr\"/*) ;; \"$HOME\"/*) echo \"[アクセス制限] プロジェクト外へのアクセスは禁止です: $path (許可範囲: $pr)\" >&2; exit 1;; esac"
-          }
-        ]
-      },
-      {
-        "matcher": "Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "path=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json,os; d=json.load(sys.stdin); print(os.path.expanduser(d.get('file_path','')))\" 2>/dev/null); pr=$(git rev-parse --show-toplevel 2>/dev/null || echo \"$PWD\"); case \"$path\" in \"$HOME/.claude\"*|\"$pr\"|\"$pr\"/*) ;; \"$HOME\"/*) echo \"[アクセス制限] プロジェクト外へのアクセスは禁止です: $path (許可範囲: $pr)\" >&2; exit 1;; esac"
-          }
-        ]
-      },
-      {
-        "matcher": "Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "path=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json,os; d=json.load(sys.stdin); print(os.path.expanduser(d.get('file_path','')))\" 2>/dev/null); pr=$(git rev-parse --show-toplevel 2>/dev/null || echo \"$PWD\"); case \"$path\" in \"$HOME/.claude\"*|\"$pr\"|\"$pr\"/*) ;; \"$HOME\"/*) echo \"[アクセス制限] プロジェクト外へのアクセスは禁止です: $path (許可範囲: $pr)\" >&2; exit 1;; esac"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "pr=$(git rev-parse --show-toplevel 2>/dev/null || echo \"$PWD\"); cmd=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d.get('command',''))\" 2>/dev/null); blocked=$(echo \"$cmd\" | python3 -c \"import sys,os,re; cmd=sys.stdin.read(); h=os.path.expanduser('~'); pr='$pr'.rstrip('/'); matches=[m.group(0) for m in re.finditer(r'(?:~|'+re.escape(h)+r')/\\S+',cmd) if not (lambda f:f==pr or f.startswith(pr+'/')or f.startswith(h+'/.claude'))(m.group(0).replace('~',h))]; print(matches[0] if matches else '')\" 2>/dev/null); if [ -n \"$blocked\" ]; then echo \"[アクセス制限] プロジェクト外へのアクセスは禁止です: $blocked\" >&2; exit 1; fi; if echo \"$cmd\" | grep -qE 'git (commit|push)'; then branch=$(git branch --show-current 2>/dev/null); if [ \"$branch\" = 'main' ] || [ \"$branch\" = 'master' ]; then echo \"[ブランチ保護] mainブランチへの直接コミット/プッシュは禁止です。feat/fix/hotfix/chore/refactor プレフィックスのブランチを作成してから作業してください。\" >&2; exit 1; fi; fi"
-          },
-          {
-            "type": "command",
-            "command": "cmd=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d.get('command',''))\" 2>/dev/null); tool=$(echo \"$cmd\" | python3 -c \"import sys,re; cmd=sys.stdin.read(); m=re.search(r'(?:^|[|;&\\s])(grep|find|tree)(?=\\s)', cmd); print(m.group(1) if m else '')\" 2>/dev/null); if [ -n \"$tool\" ]; then echo \"[MCP優先ルール] Bash の '$tool' は禁止です。mcp-tools の対応ツールを使用してください（低トークン・高速）。\" >&2; exit 1; fi"
-          },
-          {
-            "type": "command",
-            "command": "pr=$(git rev-parse --show-toplevel 2>/dev/null || echo \"$PWD\"); cmd=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d.get('command',''))\" 2>/dev/null); blocked=$(echo \"$cmd\" | python3 -c \"import sys,os,shlex; cmd=sys.stdin.read().strip(); h=os.path.expanduser('~'); pr='$pr'; ops={'ls','mkdir','rm','cp','mv'}; tk=shlex.split(cmd) if cmd else []; b=os.path.basename(tk[0]) if tk else ''; bad=lambda t: not t.startswith('-') and (lambda n: os.path.isabs(n) and n!=pr and not n.startswith(pr+'/') and not n.startswith(h+'/.claude'))(os.path.normpath(os.path.expanduser(t))); print(next((t for t in tk[1:] if bad(t)),'') if b in ops else '')\" 2>/dev/null); if [ -n \"$blocked\" ]; then echo \"[アクセス制限] プロジェクト外へのアクセスは禁止です: $blocked (許可範囲: $pr)\" >&2; exit 1; fi"
+            "command": "python3 \"$HOME/.claude/hooks/guard.py\"",
+            "statusMessage": "セキュリティチェック中..."
           }
         ]
       }
@@ -114,7 +80,8 @@
     "context7@claude-plugins-official": true,
     "serena@claude-plugins-official": true,
     "everything-claude-code@everything-claude-code": true,
-    "regrit-slides@rgp-lab": true
+    "regrit-slides@rgp-lab": true,
+    "stripe@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "everything-claude-code": {
@@ -130,5 +97,9 @@
       }
     }
   },
-  "language": "Japanese"
+  "language": "Japanese",
+  "model": "claude-opus-5-6",
+  "tui": "fullscreen",
+  "agentPushNotifEnabled": true,
+  "inputNeededNotifEnabled": true
 }

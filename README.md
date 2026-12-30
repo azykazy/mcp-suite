@@ -18,7 +18,7 @@ cd mcp-suite
 bash setup.sh
 ```
 
-Claude Code / Codex を再起動するとMCP・サブエージェントが有効になります。
+Claude Code / Codex を再起動するとMCP・フックが有効になります。
 
 ## 構成
 
@@ -29,7 +29,8 @@ mcp-suite/
 │   └── mcp_settings.json # MCPサーバー設定テンプレート
 ├── claude/               # Claude Code グローバル設定
 │   ├── CLAUDE.md         # 全プロジェクト共通ガイドライン
-│   └── settings.json     # 権限・フック設定
+│   ├── settings.json     # 権限・フック設定
+│   └── hooks/            # フック本体とテスト（~/.claude/hooks/ へコピー）
 ├── codex/                # Codex 設定・サブエージェント・hooks
 ├── custom/               # 自作MCPサーバー（ソースコード管理）
 │   ├── mcp-tools/        # grep / diff / find（Rust実装）
@@ -86,11 +87,25 @@ mcp-suite/
 ## サブエージェントの追加
 
 1. `agents/<agent-name>.md` をエージェント定義フォーマットで作成（[詳細](agents/README.md)）
-2. `bash setup.sh` を再実行（`~/.claude/agents/` へコピーされる）
+2. `~/.claude/agents/` へ手動でコピー（`setup.sh` による導入は無効化中）
 3. Claude Code を再起動
+
+## フック
+
+| スクリプト | イベント | 役割 |
+|---|---|---|
+| `guard.py` | PreToolUse | プロジェクト外アクセス・main への直接コミット・秘密情報の露出などをブロック |
+| `infra_docs_reminder.py` | UserPromptSubmit | インフラ関連の質問時に公式ドキュメント確認を促す |
+
+プロジェクト外でも `~/.claude`、`~/.claude.json`、一時ディレクトリは許可しています。文字列ベースの検査による誤操作防止であり、サンドボックスの代わりにはなりません。
+
+```bash
+python3 -m unittest discover -s claude/hooks/tests
+```
 
 ## 前提条件
 
+- Python 3.9+（フック用）
 - Node.js 18+
 - jq（`sudo apt install jq` または `brew install jq`）
 - Rust / cargo（mcp-tools ビルド用、`curl https://sh.rustup.rs -sSf | sh` または `mise use rust`）

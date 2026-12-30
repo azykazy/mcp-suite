@@ -1,6 +1,6 @@
 ---
 title: サブエージェント一覧
-description: ~/.claude/agents/ に同期されるサブエージェント定義の管理ディレクトリ
+description: ~/.claude/agents/ に配置するサブエージェント定義の管理ディレクトリ
 type: readme
 tags: [agents, claude-code]
 path: agents/README.md
@@ -10,7 +10,7 @@ path: agents/README.md
 
 `.claude/agents/` に配置するサブエージェント定義ファイルを管理するディレクトリ。
 
-`bash setup.sh` を実行すると `~/.claude/agents/` へコピーされ、Claude Code の `Agent` ツールや `/agents` で利用可能になる。
+`~/.claude/agents/` へ手動でコピーすると（`setup.sh` による導入は無効化中）、Claude Code の `Agent` ツールや `/agents` で利用可能になる。
 
 ## ファイル形式
 
@@ -40,5 +40,5 @@ model: claude-sonnet-4-6  # 省略可（省略時は親から継承）
 ## エージェントの追加
 
 1. このディレクトリに `.md` ファイルを追加
-2. `bash setup.sh` を再実行
+2. `~/.claude/agents/` へコピー
 3. Claude Code を再起動

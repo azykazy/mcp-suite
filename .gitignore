@@ -6,3 +6,4 @@ dist/
 build/
 .cache/
 custom/*/target/
+__pycache__/

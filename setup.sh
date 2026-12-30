@@ -108,7 +108,13 @@ install_claude_config() {
   local src_dir="$REPO_DIR/claude"
   local target_dir="$HOME/.claude"
 
-  mkdir -p "$target_dir"
+  mkdir -p "$target_dir/hooks"
+
+  # settings.json が参照するため先に配置する（欠けると全ツールがブロックされる）
+  for hook in "$src_dir"/hooks/*.py; do
+    cp "$hook" "$target_dir/hooks/"
+    echo "  [OK] フック導入: $(basename "$hook")"
+  done
 
   for file in CLAUDE.md settings.json; do
     local src="$src_dir/$file"
