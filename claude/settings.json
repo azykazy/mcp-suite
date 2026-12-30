@@ -78,7 +78,7 @@
   },
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
-    "serena@claude-plugins-official": true,
+    "serena@claude-plugins-official": false,
     "everything-claude-code@everything-claude-code": true,
     "regrit-slides@rgp-lab": true,
     "stripe@claude-plugins-official": true
