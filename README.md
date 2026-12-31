@@ -31,6 +31,7 @@ mcp-suite/
 │   ├── CLAUDE.md         # 全プロジェクト共通ガイドライン
 │   └── settings.json     # 権限・フック設定
 ├── codex/                # Codex 設定・サブエージェント・hooks
+├── .harness/config/      # ai-harness の設定（このリポジトリ専用）
 ├── custom/               # 自作MCPサーバー（ソースコード管理）
 │   ├── mcp-tools/        # grep / diff / find（Rust実装）
 │   └── terraform/        # Terraform操作MCP（Rust実装）
@@ -76,6 +77,19 @@ mcp-suite/
 | git-workflow-ja | フルアクセス | ブランチ作成〜PRのGitワークフロー |
 
 詳細は [agents/README.md](agents/README.md) を参照。
+
+## ai-harness（このリポジトリ専用のガード）
+
+このリポジトリでの Claude Code / Codex の操作は、[ai-harness-main](https://github.com/amagrammers/ai-harness-main) のフックでも検査される。
+
+| プラグイン | 内容 |
+|---|---|
+| ai-harness-command | 強制 push、`.env` と `.harness/config/` への操作を禁止 |
+| ai-harness-git-commit | `git commit -m` の形式を検査（`<type>(<scope>): <説明>`、タイトル72文字以内） |
+
+- 設定は `.harness/config/` にある。エージェントからは変更できないため、手動で編集する
+- 設定を変えたら `ai-harness-main --validate` で確認する（不正な設定では全操作がブロックされる）
+- `ai-harness-main` が PATH に無い環境では検査が働かない
 
 ## 自作MCPの追加
 

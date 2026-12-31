@@ -1,0 +1,15 @@
+# git commit -m のメッセージを検査する（-F やエディタ経由は対象外）
+rule:
+  title:
+    tags:
+      - feat
+      - fix
+      - refactor
+      - docs
+      - test
+      - chore
+      - perf
+      - ci
+    length: 72
+  deny_word: []
+  injection: "コミットメッセージは <type>(<scope>): <日本語での説明> の形式で、タイトルは 72 文字以内にしてください。"

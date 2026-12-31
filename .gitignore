@@ -1,6 +1,9 @@
 node_modules/
 .env
 .mise.local.toml
+.harness/logs/
+.harness/state.json
+.harness/config/phase.yml
 *.log
 dist/
 build/
