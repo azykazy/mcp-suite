@@ -1,6 +1,6 @@
 ---
 title: Claude Code グローバルガイドライン
-description: Claude Code 全プロジェクト共通のブランチ戦略・MCPツール・Terraform設定
+description: Claude Code 全プロジェクト共通のブランチ戦略・MCPツール・Terraform・サブエージェント設定
 type: config
 tags: [claude-code, guidelines, global]
 path: claude/CLAUDE.md
@@ -197,6 +197,20 @@ web_fetch(url="https://example.com", max_chars=4000)
 
 ---
 
+## 環境変数・秘密情報の管理（sops + age）
+
+ローカルの環境変数（API キー・トークン・DB パスワードなど）は **sops + age** で暗号化して管理する。平文の `.env` / `.env.local` は作らない・残さない。
+
+- 暗号化した env は `secrets/<name>.env` に置き、リポジトリ直下の `.sops.yaml` で age の公開鍵を指定する
+- 実行時は `sops exec-env secrets/<name>.env '<コマンド>'` で注入する（npm scripts や Terraform の実行もこの形にする）
+- 値の追加・変更は `sops edit secrets/<name>.env` で行う
+- age の秘密鍵は `~/Library/Application Support/sops/age/keys.txt`（macOS の sops の既定パス。`~/.config/sops/` は読まれない）
+- `secrets/*.env` は暗号化済みでも既定では `.gitignore` に入れる。コミットするかはユーザーに確認する
+- 復号した値をログ・チャット・コミットに出力しない。確認が必要なときは変数名や設定の有無だけを表示する
+- 秘密情報が必要な新規プロジェクトでは、平文の `.env` を作る前にこの方式でセットアップする
+
+---
+
 ## ドキュメント更新
 
 タスクが完了したら、コミット・PR 作成の前に関連ドキュメントを探して更新する。
@@ -209,28 +223,71 @@ web_fetch(url="https://example.com", max_chars=4000)
 
 ## Issue 管理（GitHub Issues）
 
-issue・チケットの管理には **GitHub Issues** を `gh` CLI 経由で使うこと。TODO.md への追記は行わない。メインエージェントが直接コマンドを実行する。
+issue・チケットの管理には **GitHub Issues** を使い、`gh issue` コマンドで直接操作すること。TODO.md への追記は行わない。
+
+### issue のライフサイクル
+
+**すべてのタスクで以下のライフサイクルを必ず守ること。**
+
+| タイミング | アクション |
+|---|---|
+| **タスク開始前**（ブランチ作成の前） | 対応する issue が無ければ `gh issue create` で作成する |
+| **PR 作成後** | PR 本文に `Closes #<番号>` を書き、マージ時に自動でクローズされるようにする |
+| **PR を経ずに完了したとき** | `gh issue close <番号> --comment "<対応内容・コミットハッシュ>"` でクローズする |
+
+- リモートリポジトリが無いプロジェクトでは issue を作らない
+- issue 本文は「背景／やること（チェックリスト）／完了条件」で書く
+- フェーズや区切りはマイルストーン、領域はラベルで表す
 
 ### 基本コマンド
 
 ```bash
 # issue 作成
-gh issue create --title "タイトル" --body "詳細"
+gh issue create --title "タイトル" --body "詳細" --label <ラベル> --milestone "<マイルストーン>"
 
-# issue 一覧（オープンのみ）
+# issue 一覧
 gh issue list --state open
 
 # issue 詳細表示（状態確認は list ではなく必ず view を使う）
-gh issue view <number> --comments
+gh issue view <番号> --comments
 
-# コメント追加
-gh issue comment <number> --body "コメント"
+# コメントを追加
+gh issue comment <番号> --body "コメント"
 
 # クローズ / 再オープン
-gh issue close <number>
-gh issue reopen <number>
+gh issue close <番号> --comment "対応内容"
+gh issue reopen <番号>
 ```
 
 ### 認証
 
 `gh auth status` で認証状態を確認する。未認証の場合はトークンを手動発行せず、ユーザーに `gh auth login` の実行を依頼する。
+
+---
+
+## サブエージェント
+
+`~/.claude/agents/` に以下のサブエージェントが登録されている。タスクの性質に応じて積極的に活用すること。
+
+| name | 権限 | 使うべき場面 |
+|------|------|-------------|
+| `code-reviewer-ja` | 読み取り専用 | PR作成前・コード変更後のレビュー依頼 |
+| `security-reviewer` | 読み取り専用 | 認証・認可・入力検証・API実装後のセキュリティ確認 |
+| `debugger` | Read + Bash | エラー・テスト失敗・予期しない挙動の原因調査 |
+| `test-writer` | フルアクセス | 新機能・バグ修正に対するテストケースの作成 |
+| `git-workflow-ja` | フルアクセス | ブランチ作成・コミット・PR作成のGitワークフロー全般 |
+
+### 呼び出し方
+
+- **自然言語**: 「debugger サブエージェントを使ってこのエラーを調査して」
+- **@メンション**: `@debugger このスタックトレースの原因を調べて`
+- **セッション全体**: `claude --agent debugger`
+
+### 使い分けの原則
+
+- 調査・レビュー系（`code-reviewer-ja`・`security-reviewer`・`debugger`）は読み取り専用または Bash 限定で安全に実行できる
+- 実装系（`test-writer`・`git-workflow-ja`）はファイル編集が必要なため、事前に計画をユーザーに提示してから実行する
+
+### 管理
+
+エージェント定義は mcp-suite リポジトリの `agents/` で管理している。`setup.sh` による自動反映は無効のため、変更時は `~/.claude/agents/` へ手動でコピーする。
