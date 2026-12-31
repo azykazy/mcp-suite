@@ -1,0 +1,15 @@
+# いずれかに一致した操作を deny する（形式は ai-harness-command の README を参照）
+
+rules: []
+
+# 部分一致
+bash:
+  - "push --force"
+  - "push -f"
+
+powershell: []
+
+# glob 一致。シェルコマンド内に現れたパスも対象
+files:
+  - .env
+  - .harness/config*
